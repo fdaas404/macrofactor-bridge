@@ -7,12 +7,16 @@
         content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>MacroFactor Bridge</title>
+
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       background: #101114;
       color: #ffffff;
-      font-family: -apple-system, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
       margin: 0;
       padding: 24px;
       min-height: 100vh;
@@ -20,6 +24,7 @@
       align-items: center;
       justify-content: center;
     }
+
     main {
       width: 100%;
       max-width: 440px;
@@ -28,8 +33,17 @@
       padding: 28px;
       text-align: center;
     }
-    h1 { font-size: 24px; }
-    p { color: #b4b4bc; line-height: 1.5; }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: #b4b4bc;
+      line-height: 1.5;
+    }
+
     button {
       background: #ffffff;
       color: #111111;
@@ -42,44 +56,81 @@
       margin-top: 16px;
       cursor: pointer;
     }
-    button:disabled { opacity: 0.4; }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
     .macros {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin: 20px 0;
     }
+
     .macro {
       background: #303137;
       padding: 14px 5px;
       border-radius: 12px;
     }
+
     .macro strong {
       display: block;
       font-size: 20px;
+      margin-bottom: 5px;
     }
+
     #calories {
       font-size: 42px;
       font-weight: 700;
       margin: 16px 0;
     }
-    small { color: #999999; }
+
+    #protein {
+      color: #ff9478;
+    }
+
+    #carbs {
+      color: #65c99a;
+    }
+
+    #fat {
+      color: #ffd166;
+    }
+
+    #serving {
+      color: #b4b4bc;
+      font-size: 16px;
+    }
+
+    small {
+      color: #999999;
+    }
   </style>
 </head>
+
 <body>
+
 <main>
   <small>CHATGPT × MACROFACTOR</small>
+
   <h1 id="food">MacroFactor Bridge</h1>
+  <div id="serving"></div>
+
   <div id="calories">—</div>
+
   <div class="macros">
     <div class="macro">
       <strong id="protein">—</strong>
       <small>Protein</small>
     </div>
+
     <div class="macro">
       <strong id="carbs">—</strong>
       <small>Carbs</small>
     </div>
+
     <div class="macro">
       <strong id="fat">—</strong>
       <small>Fat</small>
@@ -91,6 +142,7 @@
   </button>
 
   <p id="status">Waiting for food data.</p>
+
   <small>Processed locally on your device.</small>
 </main>
 
@@ -105,20 +157,68 @@
       const food = JSON.parse(json);
 
       if (!food.name || !food.nutrients) {
-        throw new Error("Invalid food data");
+        throw new Error("Invalid food data.");
       }
 
-      const n = food.nutrients;
+      // Validate original nutrient values.
 
       for (const key of [
-        "energy", "protein", "carbs", "fat"
+        "energy",
+        "protein",
+        "carbs",
+        "fat"
       ]) {
-        if (!Number.isFinite(n[key]) || n[key] < 0) {
+        const value = food.nutrients[key];
+
+        if (!Number.isFinite(value) || value < 0) {
           throw new Error("Invalid nutrient: " + key);
         }
       }
 
+      // Determine the serving multiplier.
+      // MacroFactor uses per-gram nutrient values
+      // for measured servings in grams.
+
+      let multiplier = 1;
+
+      if (food.serving?.unit === "grams") {
+        multiplier = food.serving.amount;
+
+        if (
+          !Number.isFinite(multiplier) ||
+          multiplier <= 0
+        ) {
+          throw new Error("Invalid serving weight.");
+        }
+
+        get("serving").textContent =
+          multiplier + " g";
+
+      } else if (food.serving === "one") {
+        get("serving").textContent = "1 serving";
+
+      } else {
+        throw new Error(
+          "Unsupported serving format."
+        );
+      }
+
+      // Calculate total nutritional values
+      // for display purposes only.
+
+      const n = Object.fromEntries(
+        Object.entries(food.nutrients).map(
+          ([key, value]) => [
+            key,
+            value * multiplier
+          ]
+        )
+      );
+
+      // Display the actual consumed quantities.
+
       get("food").textContent = food.name;
+
       get("calories").textContent =
         Math.round(n.energy) + " kcal";
 
@@ -130,6 +230,9 @@
 
       get("fat").textContent =
         n.fat.toFixed(1) + " g";
+
+      // Send the ORIGINAL JSON to MacroFactor.
+      // Do not multiply the transmitted nutrients.
 
       const shortcutURL =
         "shortcuts://run-shortcut" +
@@ -144,12 +247,16 @@
       };
 
       get("status").textContent =
-        "Ready. Tap the button to open your shortcut.";
+        "Ready. Tap the button to log your food.";
+
     }
   } catch (error) {
+    get("launch").disabled = true;
+
     get("status").textContent =
       "Error: " + error.message;
   }
 </script>
+
 </body>
 </html>
