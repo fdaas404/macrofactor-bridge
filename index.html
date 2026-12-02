@@ -2,260 +2,461 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <title>MacroFactor Bridge</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MacroFactor Bridge</title>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    body {
-      background: #101114;
-      color: #ffffff;
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      margin: 0;
-      padding: 24px;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101114;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
 
-    main {
-      width: 100%;
-      max-width: 440px;
-      background: #202126;
-      border-radius: 24px;
-      padding: 28px;
-      text-align: center;
-    }
+main {
+  max-width: 520px;
+  margin: 30px auto;
+}
 
-    h1 {
-      font-size: 24px;
-      margin-bottom: 8px;
-    }
+header {
+  text-align: center;
+  margin-bottom: 24px;
+}
 
-    p {
-      color: #b4b4bc;
-      line-height: 1.5;
-    }
+small {
+  color: #999;
+}
 
-    button {
-      background: #ffffff;
-      color: #111111;
-      border: none;
-      border-radius: 14px;
-      padding: 18px;
-      width: 100%;
-      font-size: 17px;
-      font-weight: 600;
-      margin-top: 16px;
-      cursor: pointer;
-    }
+h1 {
+  font-size: 26px;
+  margin: 12px 0;
+}
 
-    button:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
+h2 {
+  font-size: 18px;
+}
 
-    .macros {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin: 20px 0;
-    }
+.panel {
+  background: #202126;
+  border-radius: 22px;
+  padding: 20px;
+  margin-bottom: 14px;
+}
 
-    .macro {
-      background: #303137;
-      padding: 14px 5px;
-      border-radius: 12px;
-    }
+.calories {
+  font-size: 44px;
+  font-weight: 700;
+  text-align: center;
+  margin: 12px 0;
+}
 
-    .macro strong {
-      display: block;
-      font-size: 20px;
-      margin-bottom: 5px;
-    }
+.macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
 
-    #calories {
-      font-size: 42px;
-      font-weight: 700;
-      margin: 16px 0;
-    }
+.macro {
+  background: #303137;
+  border-radius: 12px;
+  padding: 14px 5px;
+  text-align: center;
+}
 
-    #protein {
-      color: #ff9478;
-    }
+.macro strong {
+  display: block;
+  font-size: 19px;
+  margin-bottom: 4px;
+}
 
-    #carbs {
-      color: #65c99a;
-    }
+.protein { color: #ff9478; }
+.carbs { color: #65c99a; }
+.fat { color: #ffd166; }
 
-    #fat {
-      color: #ffd166;
-    }
+.food-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
 
-    #serving {
-      color: #b4b4bc;
-      font-size: 16px;
-    }
+.food-name {
+  font-size: 17px;
+  font-weight: 600;
+}
 
-    small {
-      color: #999999;
-    }
-  </style>
+.food-calories {
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.serving {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+input {
+  width: 100px;
+  background: #303137;
+  color: white;
+  border: 1px solid #484950;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 17px;
+}
+
+.food-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.remove {
+  background: transparent;
+  color: #ff8585;
+  border: none;
+  padding: 8px;
+  font-size: 14px;
+  margin-left: auto;
+}
+
+#launch {
+  width: 100%;
+  padding: 18px;
+  border: none;
+  border-radius: 14px;
+  background: white;
+  color: #111;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#launch:disabled {
+  opacity: 0.4;
+}
+
+#status {
+  color: #aaa;
+  text-align: center;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+footer {
+  text-align: center;
+  padding-bottom: 24px;
+}
+</style>
 </head>
 
 <body>
-
 <main>
+
+<header>
   <small>CHATGPT × MACROFACTOR</small>
+  <h1 id="title">MacroFactor Bridge</h1>
+  <small id="count"></small>
+</header>
 
-  <h1 id="food">MacroFactor Bridge</h1>
-  <div id="serving"></div>
-
-  <div id="calories">—</div>
+<section class="panel">
+  <small>MEAL TOTAL</small>
+  <div class="calories" id="energy">0 kcal</div>
 
   <div class="macros">
     <div class="macro">
-      <strong id="protein">—</strong>
+      <strong class="protein" id="protein">0 g</strong>
       <small>Protein</small>
     </div>
 
     <div class="macro">
-      <strong id="carbs">—</strong>
+      <strong class="carbs" id="carbs">0 g</strong>
       <small>Carbs</small>
     </div>
 
     <div class="macro">
-      <strong id="fat">—</strong>
+      <strong class="fat" id="fat">0 g</strong>
       <small>Fat</small>
     </div>
   </div>
+</section>
 
-  <button id="launch" disabled>
-    Log to MacroFactor
-  </button>
+<div id="foods"></div>
 
-  <p id="status">Waiting for food data.</p>
+<button id="launch" disabled>
+  Log Entire Meal
+</button>
 
+<p id="status">Waiting for food data.</p>
+
+<footer>
   <small>Processed locally on your device.</small>
+</footer>
+
 </main>
 
 <script>
-  const get = id => document.getElementById(id);
+const get = id => document.getElementById(id);
 
-  try {
-    const raw = location.hash.slice(1);
+let foods = [];
+let mealName = "";
 
-    if (raw) {
-      const json = decodeURIComponent(raw);
-      const food = JSON.parse(json);
-
-      if (!food.name || !food.nutrients) {
-        throw new Error("Invalid food data.");
-      }
-
-      // Validate original nutrient values.
-
-      for (const key of [
-        "energy",
-        "protein",
-        "carbs",
-        "fat"
-      ]) {
-        const value = food.nutrients[key];
-
-        if (!Number.isFinite(value) || value < 0) {
-          throw new Error("Invalid nutrient: " + key);
-        }
-      }
-
-      // Determine the serving multiplier.
-      // MacroFactor uses per-gram nutrient values
-      // for measured servings in grams.
-
-      let multiplier = 1;
-
-      if (food.serving?.unit === "grams") {
-        multiplier = food.serving.amount;
-
-        if (
-          !Number.isFinite(multiplier) ||
-          multiplier <= 0
-        ) {
-          throw new Error("Invalid serving weight.");
-        }
-
-        get("serving").textContent =
-          multiplier + " g";
-
-      } else if (food.serving === "one") {
-        get("serving").textContent = "1 serving";
-
-      } else {
-        throw new Error(
-          "Unsupported serving format."
-        );
-      }
-
-      // Calculate total nutritional values
-      // for display purposes only.
-
-      const n = Object.fromEntries(
-        Object.entries(food.nutrients).map(
-          ([key, value]) => [
-            key,
-            value * multiplier
-          ]
-        )
-      );
-
-      // Display the actual consumed quantities.
-
-      get("food").textContent = food.name;
-
-      get("calories").textContent =
-        Math.round(n.energy) + " kcal";
-
-      get("protein").textContent =
-        n.protein.toFixed(1) + " g";
-
-      get("carbs").textContent =
-        n.carbs.toFixed(1) + " g";
-
-      get("fat").textContent =
-        n.fat.toFixed(1) + " g";
-
-      // Send the ORIGINAL JSON to MacroFactor.
-      // Do not multiply the transmitted nutrients.
-
-      const shortcutURL =
-        "shortcuts://run-shortcut" +
-        "?name=Log%20Food" +
-        "&input=text&text=" +
-        encodeURIComponent(JSON.stringify(food));
-
-      get("launch").disabled = false;
-
-      get("launch").onclick = () => {
-        window.location.href = shortcutURL;
-      };
-
-      get("status").textContent =
-        "Ready. Tap the button to log your food.";
-
-    }
-  } catch (error) {
-    get("launch").disabled = true;
-
-    get("status").textContent =
-      "Error: " + error.message;
+function normalizeFood(food) {
+  if (typeof food === "string") {
+    food = JSON.parse(food);
   }
+
+  if (!food || typeof food.name !== "string" ||
+      !food.name.trim() || !food.nutrients) {
+    throw new Error("Invalid food object.");
+  }
+
+  for (const [key, value] of
+       Object.entries(food.nutrients)) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error("Invalid nutrient: " + key);
+    }
+  }
+
+  for (const key of ["energy", "protein", "carbs", "fat"]) {
+    if (!Number.isFinite(food.nutrients[key])) {
+      throw new Error("Missing nutrient: " + key);
+    }
+  }
+
+  if (food.serving === "one") {
+    return food;
+  }
+
+  if (food.serving?.unit !== "grams" ||
+      !Number.isFinite(food.serving.amount) ||
+      food.serving.amount <= 0) {
+    throw new Error("Invalid serving for " + food.name);
+  }
+
+  return food;
+}
+
+function multiplier(food) {
+  return food.serving === "one"
+    ? 1
+    : food.serving.amount;
+}
+
+function nutrient(food, key) {
+  return (food.nutrients[key] || 0) *
+    multiplier(food);
+}
+
+function updateTotals() {
+  const total = {
+    energy: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0
+  };
+
+  foods.forEach(food => {
+    Object.keys(total).forEach(key => {
+      total[key] += nutrient(food, key);
+    });
+  });
+
+  get("energy").textContent =
+    Math.round(total.energy) + " kcal";
+
+  for (const key of ["protein", "carbs", "fat"]) {
+    get(key).textContent =
+      total[key].toFixed(1) + " g";
+  }
+
+  get("count").textContent =
+    foods.length + (foods.length === 1
+      ? " food" : " individual foods");
+
+  get("launch").disabled = foods.length === 0;
+
+  get("launch").textContent =
+    foods.length === 1
+      ? "Log to MacroFactor"
+      : "Log All " + foods.length + " Foods";
+
+  get("status").textContent =
+    foods.length
+      ? "Review your portions, then log to MacroFactor."
+      : "No foods remaining.";
+}
+
+function render() {
+  const container = get("foods");
+  container.replaceChildren();
+
+  foods.forEach((food, index) => {
+    const panel = document.createElement("section");
+    panel.className = "panel";
+
+    const title = document.createElement("div");
+    title.className = "food-title";
+
+    const name = document.createElement("span");
+    name.className = "food-name";
+    name.textContent = food.name;
+
+    const calories = document.createElement("span");
+    calories.className = "food-calories";
+
+    title.append(name, calories);
+    panel.append(title);
+
+    const serving = document.createElement("div");
+    serving.className = "serving";
+
+    if (food.serving === "one") {
+      const label = document.createElement("span");
+      label.textContent = "1 serving";
+      serving.append(label);
+    } else {
+      const input = document.createElement("input");
+
+      input.type = "number";
+      input.min = "0.1";
+      input.step = "any";
+      input.value = food.serving.amount;
+      input.inputMode = "decimal";
+
+      const unit = document.createElement("span");
+      unit.textContent = "g";
+
+      input.addEventListener("input", () => {
+        const value = Number(input.value);
+
+        if (Number.isFinite(value) && value > 0) {
+          food.serving.amount = value;
+          updateFood();
+          updateTotals();
+        }
+      });
+
+      input.addEventListener("blur", () => {
+        input.value = food.serving.amount;
+      });
+
+      serving.append(input, unit);
+    }
+
+    const remove = document.createElement("button");
+    remove.className = "remove";
+    remove.textContent = "Remove";
+
+    remove.onclick = () => {
+      foods.splice(index, 1);
+      render();
+    };
+
+    serving.append(remove);
+    panel.append(serving);
+
+    const macros = document.createElement("div");
+    macros.className = "food-macros";
+
+    const protein = document.createElement("span");
+    protein.className = "protein";
+
+    const carbs = document.createElement("span");
+    carbs.className = "carbs";
+
+    const fat = document.createElement("span");
+    fat.className = "fat";
+
+    macros.append(protein, carbs, fat);
+    panel.append(macros);
+
+    function updateFood() {
+      calories.textContent =
+        Math.round(nutrient(food, "energy")) + " kcal";
+
+      protein.textContent =
+        "P " + nutrient(food, "protein").toFixed(1) + " g";
+
+      carbs.textContent =
+        "C " + nutrient(food, "carbs").toFixed(1) + " g";
+
+      fat.textContent =
+        "F " + nutrient(food, "fat").toFixed(1) + " g";
+    }
+
+    updateFood();
+    container.append(panel);
+  });
+
+  updateTotals();
+}
+
+get("launch").onclick = () => {
+  if (!foods.length) return;
+
+  // Each food is encoded as a JSON string.
+  // This matches the tested Repeat Item shortcut.
+
+  const payload = {
+    foods: foods.map(food => JSON.stringify(food))
+  };
+
+  const shortcutURL =
+    "shortcuts://run-shortcut" +
+    "?name=Log%20Food" +
+    "&input=text&text=" +
+    encodeURIComponent(JSON.stringify(payload));
+
+  get("status").textContent =
+    "Opening Shortcuts. Check MacroFactor before logging again.";
+
+  window.location.href = shortcutURL;
+};
+
+try {
+  const raw = location.hash.slice(1);
+
+  if (raw) {
+    const data = JSON.parse(decodeURIComponent(raw));
+
+    if (Array.isArray(data)) {
+      foods = data.map(normalizeFood);
+
+    } else if (Array.isArray(data.foods)) {
+      foods = data.foods.map(normalizeFood);
+      mealName = data.name || "";
+
+    } else {
+      foods = [normalizeFood(data)];
+    }
+
+    get("title").textContent =
+      mealName ||
+      (foods.length === 1 ? foods[0].name : "Your Meal");
+
+    render();
+  }
+
+} catch (error) {
+  foods = [];
+  get("launch").disabled = true;
+  get("status").textContent = "Error: " + error.message;
+}
 </script>
 
 </body>
