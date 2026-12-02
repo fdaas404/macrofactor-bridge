@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,10 +36,6 @@ small {
 h1 {
   font-size: 26px;
   margin: 12px 0;
-}
-
-h2 {
-  font-size: 18px;
 }
 
 .panel {
@@ -174,7 +169,7 @@ footer {
 </header>
 
 <section class="panel">
-  <small>MEAL TOTAL</small>
+  <small>ESTIMATED MEAL TOTAL</small>
   <div class="calories" id="energy">0 kcal</div>
 
   <div class="macros">
@@ -204,91 +199,130 @@ footer {
 <p id="status">Waiting for food data.</p>
 
 <footer>
-  <small>Processed locally on your device.</small>
+  <small>
+    Processed locally on your device.
+    Recent food matches may differ from preview estimates.
+  </small>
 </footer>
 
 </main>
 
 <script>
+
 const get = id => document.getElementById(id);
 
 let foods = [];
-let mealName = "";
 
 function normalizeFood(food) {
+
   if (typeof food === "string") {
     food = JSON.parse(food);
   }
 
-  if (!food || typeof food.name !== "string" ||
-      !food.name.trim() || !food.nutrients) {
-    throw new Error("Invalid food object.");
+  if (
+    !food ||
+    typeof food.name !== "string" ||
+    !food.name.trim() ||
+    !Number.isFinite(food.weight) ||
+    food.weight <= 0 ||
+    !Array.isArray(food.json) ||
+    food.json.length !== 1
+  ) {
+    throw new Error("Invalid smart food object.");
+  }
+
+  const fallback = food.json[0];
+
+  if (
+    !fallback ||
+    typeof fallback.name !== "string" ||
+    !fallback.nutrients ||
+    fallback.serving !== "one"
+  ) {
+    throw new Error(
+      "Fallback must contain whole-portion nutrients and serving: one."
+    );
   }
 
   for (const [key, value] of
-       Object.entries(food.nutrients)) {
+       Object.entries(fallback.nutrients)) {
+
     if (!Number.isFinite(value) || value < 0) {
       throw new Error("Invalid nutrient: " + key);
     }
   }
 
   for (const key of ["energy", "protein", "carbs", "fat"]) {
-    if (!Number.isFinite(food.nutrients[key])) {
+
+    if (!Number.isFinite(fallback.nutrients[key])) {
       throw new Error("Missing nutrient: " + key);
     }
   }
 
-  if (food.serving === "one") {
-    return food;
+  if (food.method !== "recent") {
+    throw new Error("Unsupported method. Expected recent.");
   }
 
-  if (food.serving?.unit !== "grams" ||
-      !Number.isFinite(food.serving.amount) ||
-      food.serving.amount <= 0) {
-    throw new Error("Invalid serving for " + food.name);
-  }
-
-  return food;
-}
-
-function multiplier(food) {
-  return food.serving === "one"
-    ? 1
-    : food.serving.amount;
+  return {
+    ...food,
+    originalWeight: food.weight
+  };
 }
 
 function nutrient(food, key) {
-  return (food.nutrients[key] || 0) *
-    multiplier(food);
+
+  return (
+    (food.json[0].nutrients[key] || 0) *
+    food.weight /
+    food.originalWeight
+  );
+}
+
+function buildPayload(items) {
+
+  return {
+    foods: items.map(food => ({
+      name: food.name,
+      weight: food.weight,
+      method: food.method,
+
+      json: food.json.map(entry => ({
+        ...entry,
+        serving: "one",
+
+        nutrients: Object.fromEntries(
+          Object.keys(entry.nutrients).map(key => [
+            key,
+            Number(nutrient(food, key).toFixed(8))
+          ])
+        )
+      }))
+    }))
+  };
 }
 
 function updateTotals() {
-  const total = {
-    energy: 0,
-    protein: 0,
-    carbs: 0,
-    fat: 0
-  };
 
-  foods.forEach(food => {
-    Object.keys(total).forEach(key => {
-      total[key] += nutrient(food, key);
-    });
-  });
+  for (const key of ["energy", "protein", "carbs", "fat"]) {
 
-  get("energy").textContent =
-    Math.round(total.energy) + " kcal";
+    const total = foods.reduce(
+      (sum, food) => sum + nutrient(food, key),
+      0
+    );
 
-  for (const key of ["protein", "carbs", "fat"]) {
     get(key).textContent =
-      total[key].toFixed(1) + " g";
+      key === "energy"
+        ? Math.round(total) + " kcal"
+        : total.toFixed(1) + " g";
   }
 
   get("count").textContent =
-    foods.length + (foods.length === 1
-      ? " food" : " individual foods");
+    foods.length +
+    (foods.length === 1
+      ? " food"
+      : " individual foods");
 
-  get("launch").disabled = foods.length === 0;
+  get("launch").disabled = !foods.length;
 
   get("launch").textContent =
     foods.length === 1
@@ -302,10 +336,13 @@ function updateTotals() {
 }
 
 function render() {
+
   const container = get("foods");
+
   container.replaceChildren();
 
   foods.forEach((food, index) => {
+
     const panel = document.createElement("section");
     panel.className = "panel";
 
@@ -325,45 +362,46 @@ function render() {
     const serving = document.createElement("div");
     serving.className = "serving";
 
-    if (food.serving === "one") {
-      const label = document.createElement("span");
-      label.textContent = "1 serving";
-      serving.append(label);
-    } else {
-      const input = document.createElement("input");
+    const input = document.createElement("input");
 
-      input.type = "number";
-      input.min = "0.1";
-      input.step = "any";
-      input.value = food.serving.amount;
-      input.inputMode = "decimal";
+    input.type = "number";
+    input.min = "0.1";
+    input.step = "any";
+    input.value = food.weight;
+    input.inputMode = "decimal";
 
-      const unit = document.createElement("span");
-      unit.textContent = "g";
+    const unit = document.createElement("span");
+    unit.textContent = "g";
 
-      input.addEventListener("input", () => {
-        const value = Number(input.value);
+    input.addEventListener("input", () => {
 
-        if (Number.isFinite(value) && value > 0) {
-          food.serving.amount = value;
-          updateFood();
-          updateTotals();
-        }
-      });
+      const value = Number(input.value);
 
-      input.addEventListener("blur", () => {
-        input.value = food.serving.amount;
-      });
+      if (Number.isFinite(value) && value > 0) {
 
-      serving.append(input, unit);
-    }
+        food.weight = value;
+
+        updateFood();
+        updateTotals();
+      }
+    });
+
+    input.addEventListener("blur", () => {
+
+      input.value = food.weight;
+    });
+
+    serving.append(input, unit);
 
     const remove = document.createElement("button");
+
     remove.className = "remove";
     remove.textContent = "Remove";
 
     remove.onclick = () => {
+
       foods.splice(index, 1);
+
       render();
     };
 
@@ -386,6 +424,7 @@ function render() {
     panel.append(macros);
 
     function updateFood() {
+
       calories.textContent =
         Math.round(nutrient(food, "energy")) + " kcal";
 
@@ -400,6 +439,7 @@ function render() {
     }
 
     updateFood();
+
     container.append(panel);
   });
 
@@ -407,18 +447,14 @@ function render() {
 }
 
 get("launch").onclick = () => {
+
   if (!foods.length) return;
 
-  // Each food is encoded as a JSON string.
-  // This matches the tested Repeat Item shortcut.
-
-  const payload = {
-    foods: foods.map(food => JSON.stringify(food))
-  };
+  const payload = buildPayload(foods);
 
   const shortcutURL =
     "shortcuts://run-shortcut" +
-    "?name=Log%20Food" +
+    "?name=" + encodeURIComponent("MF Smart Log") +
     "&input=text&text=" +
     encodeURIComponent(JSON.stringify(payload));
 
@@ -429,34 +465,38 @@ get("launch").onclick = () => {
 };
 
 try {
+
   const raw = location.hash.slice(1);
 
   if (raw) {
+
     const data = JSON.parse(decodeURIComponent(raw));
 
-    if (Array.isArray(data)) {
-      foods = data.map(normalizeFood);
-
-    } else if (Array.isArray(data.foods)) {
-      foods = data.foods.map(normalizeFood);
-      mealName = data.name || "";
-
-    } else {
-      foods = [normalizeFood(data)];
+    if (!Array.isArray(data.foods)) {
+      throw new Error("Expected a foods array.");
     }
 
+    foods = data.foods.map(normalizeFood);
+
     get("title").textContent =
-      mealName ||
-      (foods.length === 1 ? foods[0].name : "Your Meal");
+      data.name ||
+      (foods.length === 1
+        ? foods[0].name
+        : "Your Meal");
 
     render();
   }
 
 } catch (error) {
+
   foods = [];
+
   get("launch").disabled = true;
-  get("status").textContent = "Error: " + error.message;
+
+  get("status").textContent =
+    "Error: " + error.message;
 }
+
 </script>
 
 </body>
